@@ -123,7 +123,8 @@ public class ExamService {
         List<Map<String, Object>> detail = new ArrayList<>();
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Map<String, Object> q : qs) {
-            long qid = ((Number) q.get("id")).longValue();
+            Object idObj = q.get("id");
+            long qid = (idObj instanceof Number n) ? n.longValue() : Long.parseLong(String.valueOf(idObj));
             int type = ((Number) q.get("type")).intValue();
             BigDecimal score = (BigDecimal) q.get("score");
             String correct = String.valueOf(q.get("answer"));

@@ -30,7 +30,7 @@ public interface PaperMapper {
     int insertPaperQuestions(@Param("rows") List<Map<String, Object>> rows);
 
     @Select("""
-            select p.id, p.title, p.total_score as totalScore, p.status, p.create_time as createTime,
+            select cast(p.id as char) as id, p.title, p.total_score as totalScore, p.status, p.create_time as createTime,
                    (select count(*) from paper_question pq where pq.paper_id = p.id and pq.deleted = 0) as questionCount
             from paper p
             where p.deleted = 0
@@ -40,7 +40,7 @@ public interface PaperMapper {
 
     /** 组卷预览：带答案，仅教师可见。 */
     @Select("""
-            select q.id, q.type, q.stem, q.answer, pq.score, pq.sort
+            select cast(q.id as char) as id, q.type, q.stem, q.answer, pq.score, pq.sort
             from paper_question pq
             join question q on q.id = pq.question_id
             where pq.paper_id = #{paperId} and pq.deleted = 0
@@ -50,7 +50,7 @@ public interface PaperMapper {
 
     /** 考生取卷：不带答案。 */
     @Select("""
-            select q.id, q.type, q.stem, pq.score, pq.sort
+            select cast(q.id as char) as id, q.type, q.stem, pq.score, pq.sort
             from paper_question pq
             join question q on q.id = pq.question_id
             where pq.paper_id = #{paperId} and pq.deleted = 0

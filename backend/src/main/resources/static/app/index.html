@@ -383,7 +383,7 @@ function renderSel(){
 }
 
 async function createPaper(){
-  const ids = [...selected].map(Number);
+  const ids = [...selected];
   if (!ids.length) return;
   const r = await api("POST", "/papers", { title: $("paperTitle").value.trim(), questionIds: ids });
   if (r.status !== 200) { toast(r.json?.msg || "组卷失败"); return; }
@@ -450,7 +450,7 @@ async function loadPapers(){
 
 async function createExam(paperId){
   const dur = Number($("dur-" + paperId)?.value || 30);
-  const r = await api("POST", "/exams", { paperId: Number(paperId), durationMin: dur });
+  const r = await api("POST", "/exams", { paperId: paperId, durationMin: dur });
   if (r.status !== 200) { toast(r.json?.msg || "建考试失败"); return; }
   toast("考试已创建：" + r.json.data.examId);
   $("examId").value = r.json.data.examId;

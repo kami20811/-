@@ -24,7 +24,7 @@ public interface ExamMapper {
     Map<String, Object> findExam(@Param("id") long id);
 
     @Select("""
-            select e.id, e.paper_id as paperId, e.title, e.duration_min as durationMin,
+            select cast(e.id as char) as id, e.paper_id as paperId, e.title, e.duration_min as durationMin,
                    p.total_score as totalScore
             from exam e join paper p on p.id = e.paper_id
             where e.deleted = 0 and e.status = 1 order by e.create_time desc
