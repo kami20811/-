@@ -1,0 +1,98 @@
+{
+  "duration_s": 662,
+  "workers": 5,
+  "requests": 135976,
+  "errors": 0,
+  "error_samples": [],
+  "draw": {
+    "n": 27196,
+    "p50": 4.3,
+    "p95": 5.5,
+    "max": 30.7
+  },
+  "grade": {
+    "n": 27196,
+    "p50": 2.2,
+    "p95": 3.1,
+    "max": 79.3
+  },
+  "search": {
+    "n": 27196,
+    "p50": 4.7,
+    "p95": 5.7,
+    "max": 83.8
+  },
+  "stats": {
+    "n": 27196,
+    "p50": 2.9,
+    "p95": 3.8,
+    "max": 28.1
+  },
+  "page50": {
+    "n": 27192,
+    "p50": 4.3,
+    "p95": 5.3,
+    "max": 30.6
+  },
+  "heap_start": null,
+  "heap_end": null,
+  "db_start": "Threads_connected\t8 Max_used_connections\t8",
+  "db_end": "Threads_connected\t8 Max_used_connections\t8",
+  "samples": [
+    {
+      "t": 60,
+      "heap": null,
+      "db": "Threads_connected\t7 Max_used_connections\t8"
+    },
+    {
+      "t": 120,
+      "heap": null,
+      "db": "Threads_connected\t7 Max_used_connections\t8"
+    },
+    {
+      "t": 180,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 240,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 300,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 360,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 420,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 480,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 541,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 601,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    },
+    {
+      "t": 661,
+      "heap": null,
+      "db": "Threads_connected\t8 Max_used_connections\t8"
+    }
+  ]
+}
