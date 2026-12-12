@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>在线考试系统</title>
+<style>
+  :root{ --bg:#f4f6fa; --panel:#fff; --line:#e3e8f0; --text:#1f2937; --dim:#6b7280;
+         --primary:#2563eb; --primary-dark:#1d4ed8; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;font-size:14px;}
+  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+         background:linear-gradient(135deg,#1e3a8a,#0f172a);z-index:30;}
+  .login-card{width:400px;background:#fff;border-radius:14px;padding:34px;box-shadow:0 20px 50px rgba(0,0,0,.35);}
+  .login-card h1{margin:0 0 6px;font-size:22px;}
+  .login-card p{margin:0 0 22px;color:var(--dim);font-size:13px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;margin-bottom:6px;color:var(--dim);font-size:13px;}
+  .field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
+  .field input:focus{outline:none;border-color:var(--primary);}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:1px solid transparent;
+       background:var(--primary);color:#fff;cursor:pointer;font-size:14px;}
+  .btn:hover{background:var(--primary-dark);}
+  .btn.ghost{background:#fff;color:var(--text);border-color:var(--line);}
+  .btn.ghost:hover{background:#f8fafc;}
+  .btn.danger{background:#fff;color:var(--bad);border-color:#fecaca;}
+  .btn.block{width:100%;justify-content:center;padding:11px;}
+  .btn[disabled]{opacity:.5;cursor:not-allowed;}
+  .hint{margin-top:14px;color:var(--dim);font-size:12px;line-height:1.6;}
+  .err{margin-top:12px;color:var(--bad);font-size:13px;min-height:18px;}
+  #app{display:none;min-height:100vh;}
+  #app.on{display:block;}
+  .topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;
+          align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:5;}
+  .brand{font-weight:bold;font-size:16px;}
+  .brand span{color:var(--primary);}
+  .who{margin-left:auto;color:var(--dim);display:flex;align-items:center;gap:10px;}
+  .tag{padding:2px 8px;border-radius:999px;background:#eff6ff;color:var(--primary);font-size:12px;}
+  .layout{display:flex;min-height:calc(100vh - 56px);}
+  .side{width:190px;background:#fff;border-right:1px solid var(--line);padding:12px 0;}
+  .side button{display:block;width:100%;text-align:left;padding:11px 20px;border:none;background:none;
+               cursor:pointer;color:var(--dim);font-size:14px;border-left:3px solid transparent;}
+  .side button:hover{background:#f8fafc;color:var(--text);}
+  .side button.active{color:var(--primary);border-left-color:var(--primary);background:#eff6ff;font-weight:bold;}
+  .main{flex:1;padding:18px 22px;overflow:auto;}
+  .page{display:none;}
+  .page.on{display:block;}
+  .page h2{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:10px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px;}
+  .card h3{margin:0 0 12px;font-size:15px;color:var(--dim);font-weight:normal;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .toolbar input,.toolbar select{padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
+  th{color:var(--dim);font-weight:normal;background:#f8fafc;}
+  tr:hover td{background:#fafcff;}
+  .pager{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--dim);}
+  .pager button{padding:6px 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;}
+  .pager button:disabled{opacity:.45;cursor:default;}
+  .pill{padding:2px 8px;border-radius:999px;font-size:12px;background:#f1f5f9;color:var(--dim);}
+  .pill.single{background:#eff6ff;color:#1d4ed8;}
+  .pill.multi{background:#f5f3ff;color:#6d28d9;}
+  .pill.judge{background:#ecfdf5;color:#047857;}
+  .pill.blank{background:#fff7ed;color:#c2410c;}
+  .empty{padding:26px;text-align:center;color:var(--dim);}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:9;}
+  .modal.on{display:flex;}
+  .modal .box{width:560px;background:#fff;border-radius:12px;padding:22px;max-height:86vh;overflow:auto;}
+  .modal h3{margin:0 0 16px;font-size:16px;}
+  .row{display:flex;gap:12px;}
+  .row .field{flex:1;}
+  .toast{position:fixed;right:20px;top:20px;background:#111827;color:#fff;padding:10px 16px;border-radius:8px;
+         font-size:13px;opacity:0;transition:opacity .2s;z-index:20;}
+  .toast.on{opacity:.95;}
+  .stat{display:flex;gap:14px;flex-wrap:wrap;}
+  .stat .box{flex:1;min-width:140px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .stat .box b{display:block;font-size:24px;margin-top:6px;}
+  .selbar{display:flex;gap:10px;align-items:center;background:#eff6ff;border:1px solid #bfdbfe;
+          border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#1d4ed8;}
+  /* 答题 */
+  .qbox{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:#fff;}
+  .qbox .stem{font-size:15px;line-height:1.7;margin-bottom:10px;}
+  .qbox .opts{display:flex;flex-wrap:wrap;gap:8px 20px;}
+  .qbox label{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;}
+  .qbox input[type=text]{width:50%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;}
+  .timer{position:sticky;top:56px;z-index:4;background:#fff;border:1px solid var(--line);border-radius:8px;
+         padding:8px 14px;margin-bottom:12px;display:flex;align-items:center;gap:14px;}
+  .timer b{font-size:18px;color:var(--primary);font-variant-numeric:tabular-nums;}
+  .result-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+  .ok-txt{color:var(--ok);} .bad-txt{color:var(--bad);}
+  body.not-teacher .admin-only{display:none !important;}
+  kbd{background:#f1f5f9;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12px;}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <h1>在线考试系统</h1>
+    <p>计算机系统综合开发实训 · Java 17 / Spring Boot 3.2.5</p>
+    <div class="field">
+      <label>账号</label>
+      <input id="u" value="teacher" autocomplete="username"/>
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input id="p" type="password" value="123456" autocomplete="current-password"/>
+    </div>
+    <button class="btn block" onclick="doLogin()">登 录</button>
+    <div class="err" id="loginErr"></div>
+    <div class="hint">
+      教师：teacher / 123456　　考生：student / 123456<br/>
+      教师组卷 → 开考；换考生登录 → 做题 → 交卷看分。
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="brand">在线考试系统 <span>· 管理端</span></div>
+    <div class="who">
+      <span id="whoName">—</span>
+      <span class="tag" id="whoRole">—</span>
+      <button class="btn ghost" onclick="logout()">退出</button>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="side">
+      <button class="active" data-page="questions" onclick="go('questions', this)">题库管理</button>
+      <button data-page="papers" onclick="go('papers', this)">试卷与考试</button>
+      <button data-page="take" onclick="go('take', this)">考试作答</button>
+      <button data-page="stats" onclick="go('stats', this)">成绩统计</button>
+      <button data-page="env" onclick="go('env', this)">系统信息</button>
+    </div>
+    <div class="main">
+
+      <!-- 题库 -->
+      <div class="page on" id="page-questions">
+        <h2>题库管理</h2>
+        <div class="card">
+          <div class="toolbar">
+            <select id="fType">
+              <option value="">全部题型</option>
+              <option value="1">单选题</option><option value="2">多选题</option>
+              <option value="3">判断题</option><option value="4">填空题</option>
+            </select>
+            <input id="fKeyword" placeholder="按题干搜索" style="width:200px"
+                   onkeydown="if(event.key==='Enter')loadQuestions(1)"/>
+            <button class="btn" onclick="loadQuestions(1)">查询</button>
+            <button class="btn ghost" onclick="resetFilter()">重置</button>
+            <span style="flex:1"></span>
+            <button class="btn ghost admin-only" onclick="openEditor()">新增题目</button>
+            <label class="btn ghost admin-only" style="cursor:pointer">
+              导入 Excel<input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none"
+                             onchange="doImport(this)"/>
+            </label>
+          </div>
+          <div class="selbar" id="selbar" style="display:none">
+            已选 <b id="selCount">0</b> 题
+            <input id="paperTitle" placeholder="试卷名称（可空）" style="flex:1;max-width:280px"/>
+            <button class="btn" onclick="createPaper()">生成试卷</button>
+            <button class="btn ghost" onclick="clearSel()">清空选择</button>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr><th style="width:40px"></th><th style="width:64px">类型</th><th>题干</th>
+                    <th style="width:80px" class="admin-only">答案</th><th style="width:70px">分值</th><th style="width:110px">操作</th></tr>
+              </thead>
+              <tbody id="qbody"><tr><td colspan="6" class="empty">正在加载…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button id="prev" onclick="loadQuestions(pageNo-1)">上一页</button>
+            <span id="pageInfo">—</span>
+            <button id="next" onclick="loadQuestions(pageNo+1)">下一页</button>
+            <span id="totalInfo" style="margin-left:auto"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 试卷与考试 -->
+      <div class="page" id="page-papers">
+        <h2>试卷与考试</h2>
+        <div class="card">
+          <h3>试卷列表</h3>
+          <table>
+            <thead><tr><th>名称</th><th style="width:80px">题数</th><th style="width:80px">总分</th>
+                        <th style="width:150px">创建时间</th><th style="width:220px">操作</th></tr></thead>
+            <tbody id="paperBody"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>考试列表</h3>
+          <table>
+            <thead><tr><th>名称</th><th style="width:80px">时长</th><th style="width:80px">总分</th>
+                        <th style="width:220px">操作</th></tr></thead>
+            <tbody id="examBody"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 作答 -->
+      <div class="page" id="page-take">
+        <h2>考试作答 <span class="pill" id="takeHint">选择一场考试开始</span></h2>
+        <div id="takeStart">
+          <div class="card">
+            <h3>可参加的考试</h3>
+            <table>
+              <thead><tr><th>名称</th><th style="width:80px">时长</th><th style="width:80px">总分</th>
+                          <th style="width:120px">操作</th></tr></thead>
+              <tbody id="takeBody"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="takeExam" style="display:none">
+          <div class="timer">
+            <span>剩余</span><b id="clockLeft">--:--</b>
+            <span style="color:#6b7280" id="takeTitle"></span>
+            <span style="margin-left:auto"></span>
+            <button class="btn" id="submitBtn" onclick="submitExam()">交 卷</button>
+          </div>
+          <div id="qList"></div>
+        </div>
+        <div id="takeResult" style="display:none"></div>
+      </div>
+
+      <!-- 统计 -->
+      <div class="page" id="page-stats">
+        <h2>成绩统计</h2>
+        <div class="card">
+          <div class="toolbar">
+            <span>考试 ID</span><input id="examId" type="number" style="width:220px" placeholder="从考试列表复制"/>
+            <button class="btn" onclick="loadStats()">查询</button>
+          </div>
+          <div class="stat" id="statBox"></div>
+          <div id="distBox" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <!-- 系统信息 -->
+      <div class="page" id="page-env">
+        <h2>系统信息</h2>
+        <div class="card"><table><tbody id="envBody"><tr><td class="empty">加载中…</td></tr></tbody></table></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editor">
+  <div class="box">
+    <h3>新增题目</h3>
+    <div class="row">
+      <div class="field">
+        <label>题型</label>
+        <select id="eType" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;">
+          <option value="1">单选题</option><option value="2">多选题</option>
+          <option value="3">判断题</option><option value="4">填空题</option>
+        </select>
+      </div>
+      <div class="field"><label>分值</label><input id="eScore" type="number" value="2" step="0.5"/></div>
+    </div>
+    <div class="field"><label>题干</label><input id="eStem"/></div>
+    <div class="row">
+      <div class="field"><label>标准答案</label><input id="eAnswer" placeholder="A / A,C / T / 文本"/></div>
+      <div class="field">
+        <label>难度</label>
+        <select id="eDiff" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;">
+          <option value="1">易</option><option value="2" selected>中</option><option value="3">难</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn ghost" onclick="closeEditor()">取消</button>
+      <button class="btn" onclick="saveQuestion()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "/api/v1";
+let token = sessionStorage.getItem("exam_token") || "";
+let me = JSON.parse(sessionStorage.getItem("exam_me") || "null");
+let pageNo = 1, pageSize = 10, total = 0;
+let selected = new Set();
+let currentExam = null;      // {examStudentId, title, questions, deadline}
+let timerHandle = null;
+
+const $ = id => document.getElementById(id);
+const TYPES = {1:{n:"单选",c:"single"},2:{n:"多选",c:"multi"},3:{n:"判断",c:"judge"},4:{n:"填空",c:"blank"}};
+const DIFF = {1:"易",2:"中",3:"难"};
+
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),2200); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function api(method, path, body, isForm){
+  const headers = {};
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+  if (token) headers["Authorization"] = "Bearer " + token;
+  const res = await fetch(API + path, { method, headers, body: isForm ? body : (body===undefined?undefined:JSON.stringify(body)) });
+  const text = await res.text();
+  let json = null; try { json = text ? JSON.parse(text) : null; } catch(e){}
+  if (res.status === 401) { logout(); throw new Error("登录已失效"); }
+  return { status: res.status, json, text };
+}
+
+async function doLogin(){
+  $("loginErr").textContent = "";
+  try {
+    const r = await api("POST", "/auth/login", { username: $("u").value.trim(), password: $("p").value });
+    if (r.status !== 200) { $("loginErr").textContent = r.json?.msg || "登录失败"; return; }
+    token = r.json.data.token; me = r.json.data;
+    sessionStorage.setItem("exam_token", token);
+    sessionStorage.setItem("exam_me", JSON.stringify(me));
+    enter();
+  } catch(e){ $("loginErr").textContent = e.message; }
+}
+function enter(){
+  $("login").style.display = "none";
+  $("app").classList.add("on");
+  $("whoName").textContent = me.realName || me.userId || "—";
+  $("whoRole").textContent = (me.roles||[]).join(" / ") || "—";
+  const admin = (me.roles || []).some(r => r === "ADMIN" || r === "TEACHER");
+  document.body.classList.toggle("not-teacher", !admin);
+  loadQuestions(1);
+}
+function logout(){
+  token=""; me=null; sessionStorage.clear();
+  $("app").classList.remove("on"); $("login").style.display="flex";
+  if (timerHandle) clearInterval(timerHandle);
+}
+function go(page, btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+  $("page-"+page).classList.add("on");
+  document.querySelectorAll(".side button").forEach(b=>b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  if (page === "papers") { loadPapers(); loadExamList(); }
+  if (page === "take") loadTakeList();
+  if (page === "env") loadEnv();
+}
+
+/* ---------- 题库 ---------- */
+function resetFilter(){ $("fType").value=""; $("fKeyword").value=""; loadQuestions(1); }
+
+async function loadQuestions(p){
+  if (p < 1) return;
+  pageNo = p;
+  const qs = new URLSearchParams({ page:p, size:pageSize, withOptions:"false" });
+  if ($("fType").value) qs.set("type", $("fType").value);
+  if ($("fKeyword").value.trim()) qs.set("keyword", $("fKeyword").value.trim());
+  const r = await api("GET", "/questions?" + qs.toString());
+  if (r.status !== 200) { toast(r.json?.msg || "查询失败"); return; }
+  const d = r.json.data; total = d.total;
+  $("qbody").innerHTML = d.records.map(q => {
+    const t = TYPES[q.type] || {n:"?",c:""};
+    const checked = selected.has(String(q.id)) ? "checked" : "";
+    return `<tr>
+      <td><input type="checkbox" ${checked} onchange="toggleSel('${q.id}', this.checked)"/></td>
+      <td><span class="pill ${t.c}">${t.n}</span></td>
+      <td>${esc(q.stem)}</td>
+      <td>${esc(q.answer||"")}</td>
+      <td>${q.score ?? ""}</td>
+      <td><button class="btn danger admin-only" onclick="delQuestion('${q.id}')">删除</button></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">没有数据</td></tr>`;
+  const pages = Math.max(1, Math.ceil(total/pageSize));
+  $("pageInfo").textContent = `第 ${pageNo} / ${pages} 页`;
+  $("totalInfo").textContent = `共 ${total} 条`;
+  $("prev").disabled = pageNo <= 1;
+  $("next").disabled = pageNo >= pages;
+  renderSel();
+}
+
+function toggleSel(id, on){ if (on) selected.add(String(id)); else selected.delete(String(id)); renderSel(); }
+function clearSel(){ selected.clear(); document.querySelectorAll("#qbody input[type=checkbox]").forEach(c=>c.checked=false); renderSel(); }
+function renderSel(){
+  $("selbar").style.display = selected.size ? "flex" : "none";
+  $("selCount").textContent = selected.size;
+}
+
+async function createPaper(){
+  const ids = [...selected].map(Number);
+  if (!ids.length) return;
+  const r = await api("POST", "/papers", { title: $("paperTitle").value.trim(), questionIds: ids });
+  if (r.status !== 200) { toast(r.json?.msg || "组卷失败"); return; }
+  toast(`已生成试卷：${ids.length} 题`);
+  $("paperTitle").value = "";
+  clearSel();
+  go("papers", document.querySelector('.side button[data-page="papers"]'));
+}
+
+async function delQuestion(id){
+  if (!confirm("删除这道题？")) return;
+  const r = await api("DELETE", "/questions/" + id);
+  toast(r.status === 200 ? "已删除" : (r.json?.msg || "删除失败"));
+  loadQuestions(pageNo);
+}
+
+function openEditor(){ $("editor").classList.add("on"); }
+function closeEditor(){ $("editor").classList.remove("on"); }
+async function saveQuestion(){
+  const body = {
+    type: Number($("eType").value),
+    categoryId: Number($("eType").value) + 1000,
+    stem: $("eStem").value.trim(),
+    answer: $("eAnswer").value.trim(),
+    score: Number($("eScore").value),
+    difficulty: Number($("eDiff").value)
+  };
+  if (!body.stem || !body.answer) { toast("题干和答案不能为空"); return; }
+  const r = await api("POST", "/questions", body);
+  if (r.status === 200) { toast("已保存"); closeEditor(); $("eStem").value=""; $("eAnswer").value=""; loadQuestions(1); }
+  else toast(r.json?.msg || "保存失败");
+}
+
+async function doImport(input){
+  const f = input.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f, f.name);
+  toast("正在导入…");
+  const r = await api("POST", "/questions/import?batchSize=500&slow=false", fd, true);
+  input.value = "";
+  if (r.status === 200) {
+    const d = r.json.data;
+    toast(`导入完成：${d.inserted} 条入库、${d.skipped} 条重复、${d.failed} 条失败，${d.elapsedMs} ms`);
+    loadQuestions(1);
+  } else toast(r.json?.msg || "导入失败");
+}
+
+/* ---------- 试卷与考试 ---------- */
+async function loadPapers(){
+  const r = await api("GET", "/papers");
+  if (r.status !== 200) { $("paperBody").innerHTML = `<tr><td colspan="5" class="empty">${r.json?.msg||"加载失败"}</td></tr>`; return; }
+  const rows = r.json.data.map(p => {
+    const id = p.id ?? p.ID;
+    return `<tr>
+      <td>${esc(p.title)}</td><td>${p.questionCount ?? ""}</td><td>${p.totalScore ?? ""}</td>
+      <td>${esc(String(p.createTime||"").replace("T"," ").slice(0,16))}</td>
+      <td>
+        <span class="admin-only"><input type="number" value="30" min="1" max="300" style="width:64px" id="dur-${id}"/> 分钟
+        <button class="btn" onclick="createExam('${id}')">开考</button>
+      </td>
+    </tr>`;
+  }).join("");
+  $("paperBody").innerHTML = rows || `<tr><td colspan="5" class="empty">还没有试卷，去题库勾选题目生成一张</td></tr>`;
+}
+
+async function createExam(paperId){
+  const dur = Number($("dur-" + paperId)?.value || 30);
+  const r = await api("POST", "/exams", { paperId: Number(paperId), durationMin: dur });
+  if (r.status !== 200) { toast(r.json?.msg || "建考试失败"); return; }
+  toast("考试已创建：" + r.json.data.examId);
+  loadExamList();
+}
+
+async function loadExamList(){
+  const r = await api("GET", "/exams");
+  if (r.status !== 200) return;
+  const rows = r.json.data.map(e => `<tr>
+      <td>${esc(e.title)}</td><td>${e.durationMin} 分钟</td><td>${e.totalScore ?? ""}</td>
+      <td><button class="btn ghost" onclick="gotoTake('${e.id}')">去作答</button></td>
+    </tr>`).join("");
+  $("examBody").innerHTML = rows || `<tr><td colspan="4" class="empty">还没有考试</td></tr>`;
+}
+
+function gotoTake(id){
+  sessionStorage.setItem("exam_to_take", id);
+  go("take", document.querySelector('.side button[data-page="take"]'));
+}
+
+/* ---------- 作答 ---------- */
+async function loadTakeList(){
+  const r = await api("GET", "/exams");
+  if (r.status !== 200) return;
+  const rows = r.json.data.map(e => `<tr>
+      <td>${esc(e.title)}</td><td>${e.durationMin} 分钟</td><td>${e.totalScore ?? ""}</td>
+      <td><button class="btn" onclick="startExam('${e.id}')">开始考试</button></td>
+    </tr>`).join("");
+  $("takeBody").innerHTML = rows || `<tr><td colspan="4" class="empty">还没有考试，先用教师账号组卷并开考</td></tr>`;
+  $("takeStart").style.display = "block";
+  $("takeExam").style.display = "none";
+  $("takeResult").style.display = "none";
+}
+
+async function startExam(examId){
+  const r = await api("POST", "/exams/" + examId + "/start");
+  if (r.status === 409) { toast(r.json?.msg || "已交卷，不能重复开考"); return; }
+  if (r.status !== 200) { toast(r.json?.msg || "开考失败"); return; }
+  currentExam = r.json.data;
+  renderExam();
+}
+
+function renderExam(){
+  $("takeStart").style.display = "none";
+  $("takeResult").style.display = "none";
+  $("takeExam").style.display = "block";
+  $("takeTitle").textContent = currentExam.title + "（" + currentExam.questions.length + " 题）";
+  $("qList").innerHTML = currentExam.questions.map((q, i) => {
+    const t = Number(q.type);
+    const qid = q.id;
+    let body = "";
+    if (t === 3) {
+      body = `<div class="opts">
+        <label><input type="radio" name="q${qid}" value="T"/>正确</label>
+        <label><input type="radio" name="q${qid}" value="F"/>错误</label></div>`;
+    } else if (t === 2) {
+      body = `<div class="opts">` + ["A","B","C","D"].map(c =>
+        `<label><input type="checkbox" name="q${qid}" value="${c}"/>${c}</label>`).join("") + `</div>`;
+    } else if (t === 4) {
+      body = `<input type="text" id="ans-${qid}" placeholder="填写答案"/>`;
+    } else {
+      body = `<div class="opts">` + ["A","B","C","D"].map(c =>
+        `<label><input type="radio" name="q${qid}" value="${c}"/>${c}</label>`).join("") + `</div>`;
+    }
+    return `<div class="qbox">
+      <div class="stem">${i+1}. <span class="pill ${TYPES[t]?.c||""}">${TYPES[t]?.n||""}</span>
+        ${esc(q.stem)} <span style="color:#6b7280">（${q.score} 分）</span></div>
+      ${body}
+    </div>`;
+  }).join("");
+  startTimer(currentExam.deadline);
+}
+
+function startTimer(deadline){
+  if (timerHandle) clearInterval(timerHandle);
+  const end = new Date(deadline).getTime();
+  const tick = () => {
+    const left = Math.max(0, Math.floor((end - Date.now())/1000));
+    const m = String(Math.floor(left/60)).padStart(2,"0");
+    const s = String(left%60).padStart(2,"0");
+    $("clockLeft").textContent = m + ":" + s;
+    if (left === 0) { clearInterval(timerHandle); submitExam(true); }
+  };
+  tick();
+  timerHandle = setInterval(tick, 1000);
+}
+
+function collectAnswers(){
+  return currentExam.questions.map(q => {
+    const qid = q.id;
+    const t = Number(q.type);
+    if (t === 2) {
+      const picked = [...document.querySelectorAll(`input[name="q${qid}"]:checked`)].map(x=>x.value).sort();
+      return { questionId: String(qid), answer: picked.join(",") };
+    }
+    if (t === 4) {
+      return { questionId: String(qid), answer: $("ans-" + qid)?.value || "" };
+    }
+    const one = document.querySelector(`input[name="q${qid}"]:checked`);
+    return { questionId: String(qid), answer: one ? one.value : "" };
+  });
+}
+
+async function submitExam(auto){
+  if (!currentExam) return;
+  if (!auto && !confirm("确认交卷？交卷后不能修改。")) return;
+  $("submitBtn").disabled = true;
+  const r = await api("POST", "/exam-students/" + currentExam.examStudentId + "/submit",
+                      { answers: collectAnswers() });
+  $("submitBtn").disabled = false;
+  if (r.status !== 200) { toast(r.json?.msg || "交卷失败"); return; }
+  if (timerHandle) clearInterval(timerHandle);
+  renderResult(r.json.data);
+}
+
+function renderResult(d){
+  $("takeExam").style.display = "none";
+  $("takeStart").style.display = "none";
+  const box = $("takeResult");
+  box.style.display = "block";
+  const cls = d.passed ? "ok-txt" : "bad-txt";
+  box.innerHTML = `
+    <div class="card">
+      <h3>交卷成功</h3>
+      <div class="stat">
+        <div class="box">得分<b class="${cls}">${d.totalScore}</b></div>
+        <div class="box">满分<b>${d.fullScore}</b></div>
+        <div class="box">答对<b>${d.rightCount} / ${d.questionCount}</b></div>
+        <div class="box">结果<b class="${cls}">${d.passed ? "及格" : "不及格"}</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>逐题结果（正确答案已显示，仅本人可见）</h3>
+      ${d.detail.map((x,i) => `<div class="result-row">
+         <span style="width:26px;color:#6b7280">${i+1}</span>
+         <span class="pill ${TYPES[x.type]?.c||""}">${TYPES[x.type]?.n||""}</span>
+         <span style="flex:1">${esc(x.stem)}</span>
+         <span>你的答案：<b class="${Number(x.score)>0?'ok-txt':'bad-txt'}">${esc(x.given||"（空）")}</b></span>
+         <span>标准答案：<b>${esc(x.correct)}</b></span>
+         <span style="width:70px;text-align:right">${x.score} / ${x.fullScore}</span>
+       </div>`).join("")}
+      <div style="margin-top:14px"><button class="btn ghost" onclick="backToTakeList()">返回考试列表</button></div>
+    </div>`;
+}
+
+function backToTakeList(){ currentExam = null; loadTakeList(); }
+
+/* ---------- 统计 / 环境 ---------- */
+async function loadStats(){
+  const id = $("examId").value || "1";
+  const r = await api("GET", "/stats/exams/" + id);
+  if (r.status !== 200) { $("statBox").innerHTML = `<div class="empty">${r.json?.msg||"查询失败"}</div>`; return; }
+  const d = r.json.data, s = d.summary || {};
+  $("statBox").innerHTML = `
+    <div class="box">参考人数<b>${s.students ?? 0}</b></div>
+    <div class="box">平均分<b>${s.avgScore ?? 0}</b></div>
+    <div class="box">及格率<b>${s.passRate ?? 0}%</b></div>
+    <div class="box">SQL 条数<b>${d.sqlCount ?? 0}</b></div>`;
+  const rows = (d.distribution||[]).map(x=>`<tr><td>${x.bucket}</td><td>${x.cnt}</td></tr>`).join("");
+  $("distBox").innerHTML = rows
+    ? `<table><thead><tr><th>分数段</th><th>人数</th></tr></thead><tbody>${rows}</tbody></table>`
+    : `<div class="empty">该场次还没有成绩</div>`;
+}
+
+async function loadEnv(){
+  const r = await api("GET", "/health");
+  $("envBody").innerHTML = `
+    <tr><th style="width:200px">服务</th><td>Spring Boot 3.2.5（Java 17.0.2）</td></tr>
+    <tr><th>健康检查</th><td>${r.status===200?"UP":"DOWN"}</td></tr>
+    <tr><th>数据库</th><td>MySQL 8.0.29 @127.0.0.1:3307 / exam_system</td></tr>
+    <tr><th>缓存</th><td>Redis 5.0.14.1 @127.0.0.1:6379</td></tr>
+    <tr><th>当前账号</th><td>${esc(me?.realName||"")}（${esc((me?.roles||[]).join(","))}）</td></tr>
+    <tr><th>接口前缀</th><td>/api/v1</td></tr>`;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (token && me) { enter(); return; }
+  $("p").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+  const as = new URLSearchParams(location.search).get("as");
+  if (as) { $("u").value = as; $("p").value = "123456"; doLogin(); }
+});
+</script>
+</body>
+</html>
