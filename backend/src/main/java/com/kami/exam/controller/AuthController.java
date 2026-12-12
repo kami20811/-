@@ -67,7 +67,7 @@ public class AuthController {
         users.updateById(patch);
 
         List<String> roles = users.selectRoleCodes(user.getId());
-        return Result.ok(Map.of("token", token, "userId", user.getId(),
+        return Result.ok(Map.of("token", token, "userId", String.valueOf(user.getId()),
                 "realName", user.getRealName() == null ? "" : user.getRealName(), "roles", roles));
     }
 

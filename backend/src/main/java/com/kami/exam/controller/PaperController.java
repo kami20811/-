@@ -33,7 +33,21 @@ public class PaperController {
             throw new BizException("抽题比例不能为空");
         }
         Map<Integer, Integer> ratio = new LinkedHashMap<>();
-        req.ratio().forEach((k, v) -> ratio.put(Integer.parseInt(k), v));
+        req.ratio().forEach((k, v) -> {
+            int type;
+            try {
+                type = Integer.parseInt(k);
+            } catch (NumberFormatException e) {
+                throw new BizException("题型必须是 1—4 的数字：" + k);
+            }
+            if (type < 1 || type > 4) {
+                throw new BizException("题型必须在 1—4 之间：" + k);
+            }
+            if (v == null || v < 0) {
+                throw new BizException("题数不能为负数");
+            }
+            ratio.put(type, v);
+        });
         return Result.ok(papers.draw(ratio));
     }
 }

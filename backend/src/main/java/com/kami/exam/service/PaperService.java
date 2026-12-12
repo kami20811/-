@@ -26,13 +26,13 @@ public class PaperService {
     }
 
     public record DrawResult(Map<Integer, Integer> wanted, Map<Integer, Integer> picked,
-                             List<Long> questionIds, List<String> shortages, int sqlCount) {
+                             List<String> questionIds, List<String> shortages, int sqlCount) {
     }
 
     public DrawResult draw(Map<Integer, Integer> ratio) {
         Map<Integer, Integer> wanted = new LinkedHashMap<>();
         Map<Integer, Integer> picked = new LinkedHashMap<>();
-        List<Long> result = new ArrayList<>();
+        List<String> result = new ArrayList<>();
         List<String> shortages = new ArrayList<>();
         int sql = 0;
 
@@ -52,7 +52,7 @@ public class PaperService {
                 shortages.add("题型 " + type + " 需要 " + need + " 道，题库仅 " + chosen.size() + " 道");
             }
             picked.put(type, chosen.size());
-            result.addAll(chosen);
+            chosen.forEach(id -> result.add(String.valueOf(id)));
         }
 
         // 回表取题目详情：1 条 IN 查询（这里只校验去重，不实际回表，故不计入）

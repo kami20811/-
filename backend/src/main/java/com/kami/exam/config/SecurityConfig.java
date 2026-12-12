@@ -37,7 +37,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reg -> reg
-                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/token/refresh", "/api/v1/health").permitAll()
+                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/token/refresh", "/api/v1/health",
+                                "/demo.html", "/demo/**", "/favicon.ico").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, resp, ex) -> write(resp, 401, "未登录或令牌失效"))

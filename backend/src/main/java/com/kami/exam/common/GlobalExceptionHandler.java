@@ -30,6 +30,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Result.fail(400, msg));
     }
 
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.multipart.MultipartException.class})
+    public ResponseEntity<Result<Void>> handleUpload(Exception e) {
+        return ResponseEntity.badRequest().body(Result.fail(400, "请用 multipart/form-data 上传文件字段 file"));
+    }
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Result<Void>> handleBadJson(Exception e) {
+        return ResponseEntity.badRequest().body(Result.fail(400, "请求体不是合法 JSON"));
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Result<Void>> handleTypeMismatch(Exception e) {
+        return ResponseEntity.badRequest().body(Result.fail(400, "参数类型不正确"));
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<Result<Void>> handleDenied(org.springframework.security.access.AccessDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Result.fail(403, "无权访问该接口"));

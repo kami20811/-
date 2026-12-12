@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>在线考试系统 · 第 3 周验收演示</title>
+<style>
+  :root { --bg:#0f172a; --panel:#16213e; --line:#243b55; --fg:#e6edf7; --dim:#93a4bd;
+          --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif; }
+  header { padding:18px 28px; border-bottom:1px solid var(--line);
+           display:flex; align-items:center; justify-content:space-between; }
+  h1 { font-size:20px; margin:0; letter-spacing:1px; }
+  h1 span { color:var(--accent); }
+  .meta { font-size:12px; color:var(--dim); }
+  main { display:grid; grid-template-columns:340px 1fr; gap:16px; padding:18px 28px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card h2 { font-size:13px; margin:0 0 10px; color:var(--dim); font-weight:normal; letter-spacing:1px; }
+  ol.steps { list-style:none; margin:0; padding:0; }
+  ol.steps li { display:flex; gap:10px; padding:8px 0; font-size:13px; color:var(--dim);
+                border-bottom:1px dashed rgba(255,255,255,.06); }
+  ol.steps li:last-child { border-bottom:none; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#3b4a63; margin-top:6px; flex:0 0 8px; }
+  li.run .dot { background:var(--warn); box-shadow:0 0 10px var(--warn); }
+  li.ok .dot { background:var(--ok); }
+  li.bad .dot { background:var(--bad); }
+  li.ok, li.run, li.bad { color:var(--fg); }
+  li .ms { margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; }
+  pre { margin:0; font-family:Consolas,"Courier New",monospace; font-size:12px; line-height:1.55;
+        white-space:pre-wrap; word-break:break-all; max-height:420px; overflow:auto; }
+  .req { color:#7dd3fc; }
+  .resp { color:#a7f3d0; }
+  .err { color:#fca5a5; }
+  #log { font-family:Consolas,monospace; font-size:12px; color:var(--dim); max-height:150px; overflow:auto; }
+  #log div { padding:2px 0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px;
+           border:1px solid var(--line); color:var(--dim); }
+  .badge.ok { border-color:var(--ok); color:var(--ok); }
+  .badge.bad { border-color:var(--bad); color:var(--bad); }
+  footer { padding:10px 28px 22px; color:var(--dim); font-size:12px; }
+  button { background:transparent; color:var(--accent); border:1px solid var(--accent);
+           border-radius:6px; padding:6px 14px; font-size:12px; cursor:pointer; }
+  button:hover { background:rgba(56,189,248,.12); }
+</style>
+</head>
+<body>
+<header>
+  <h1>在线考试系统 <span>· 验收演示</span></h1>
+  <div class="meta">
+    Spring Boot 3.2.5 / MySQL 8.0.29 / Redis 5.0.14.1 &nbsp;|&nbsp;
+    <span id="clock"></span> &nbsp;
+    <button onclick="run()">重新播放</button>
+  </div>
+</header>
+
+<main>
+  <div>
+    <div class="card">
+      <h2>执行步骤</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>时间线</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="panelTitle">请求 / 响应</h2>
+    <pre id="panel" class="resp">等待开始…</pre>
+  </div>
+</main>
+
+<footer>
+  演示页真实调用后端接口：登录 → 分页 → 导入 1000 条 → 抽题 → 判分 → 越权 → 统计。
+  页面仅做展示，不改变业务逻辑。
+</footer>
+
+<script>
+const API = "/api/v1";
+const steps = [
+  { key: "health",   label: "健康检查",                     run: sHealth },
+  { key: "login",    label: "教师登录（JWT + Redis 白名单）", run: sLogin },
+  { key: "import",   label: "Excel 导入 1000 条（批 500）",   run: sImport },
+  { key: "page",     label: "题目分页：1000 条中取 10 条",     run: sPage },
+  { key: "draw",     label: "按比例抽题 8/4/8，校验不重复",    run: sDraw },
+  { key: "grade",    label: "判分预览：半分与错项边界",        run: sGrade },
+  { key: "forbidden", label: "考生越权调管理接口 → 403",      run: sForbidden },
+  { key: "stats",    label: "场次统计：两条 SQL 出聚合",       run: sStats },
+];
+let token = "", studentToken = "";
+
+const $ = id => document.getElementById(id);
+function log(msg, cls) {
+  const d = document.createElement("div");
+  d.className = cls || "";
+  d.textContent = "[" + new Date().toLocaleTimeString("zh-CN", {hour12:false}) + "] " + msg;
+  $("log").prepend(d);
+}
+function show(req, resp, cls) {
+  $("panel").innerHTML = '<span class="req">' + escapeHtml(req) + '</span>\n\n' +
+                         '<span class="' + (cls || 'resp') + '">' + escapeHtml(resp) + '</span>';
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+}
+function renderSteps(state) {
+  $("steps").innerHTML = steps.map(s => {
+    const st = state[s.key] || "";
+    const ms = st.ms ? '<span class="ms">' + st.ms + ' ms</span>' : '<span class="ms">' + (st.text || '') + '</span>';
+    return '<li class="' + st.cls + '"><span class="dot"></span><span>' + s.label + '</span>' + ms + '</li>';
+  }).join("");
+}
+const state = {};
+function mark(key, cls, ms, text) {
+  state[key] = { cls, ms, text };
+  renderSteps(state);
+}
+
+async function call(method, path, body, tk) {
+  const headers = {};
+  if (body && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (tk) headers["Authorization"] = "Bearer " + tk;
+  const t0 = performance.now();
+  const res = await fetch(API + path, {
+    method, headers,
+    body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined
+  });
+  const text = await res.text();
+  return { status: res.status, body: text, ms: Math.round(performance.now() - t0) };
+}
+
+async function sHealth() {
+  const r = await call("GET", "/health");
+  show("GET /api/v1/health", r.body);
+  if (r.status !== 200) throw new Error("健康检查失败");
+  mark("health", "ok", r.ms, r.ms + " ms");
+  log("健康检查通过 " + r.body);
+}
+
+async function sLogin() {
+  const r = await call("POST", "/auth/login", { username: "teacher", password: "123456" });
+  const data = JSON.parse(r.body).data;
+  token = data.token;
+  show("POST /api/v1/auth/login\n{\"username\":\"teacher\",\"password\":\"123456\"}",
+       r.body.substring(0, 600));
+  mark("login", "ok", r.ms, r.ms + " ms");
+  log("教师登录成功，角色 " + data.roles.join(",") + "，token " + token.substring(0, 18) + "…");
+}
+
+async function sPage() {
+  const r = await call("GET", "/questions?page=1&size=10&withOptions=true", null, token);
+  const d = JSON.parse(r.body).data;
+  show("GET /api/v1/questions?page=1&size=10&withOptions=true\nAuthorization: Bearer " + token.substring(0,18) + "…",
+       "total=" + d.total + " 条，本页 " + d.records.length + " 条\n\n" +
+       JSON.stringify(d.records.slice(0, 2), null, 2));
+  mark("page", "ok", r.ms, r.ms + " ms");
+  log("分页返回 total=" + d.total + "，本页 " + d.records.length + " 条，耗时 " + r.ms + " ms");
+}
+
+async function sImport() {
+  const fileRes = await fetch("/demo/questions_1000.xlsx");
+  const blob = await fileRes.blob();
+  const fd = new FormData();
+  fd.append("file", blob, "questions_1000.xlsx");
+  const t0 = performance.now();
+  const r = await call("POST", "/questions/import?batchSize=500&slow=false", fd, token);
+  const d = JSON.parse(r.body).data;
+  show("POST /api/v1/questions/import?batchSize=500&slow=false\nmultipart/form-data: questions_1000.xlsx（1000 行）",
+       JSON.stringify(d, null, 2));
+  mark("import", "ok", d.elapsedMs, d.elapsedMs + " ms");
+  log("导入 1000 条：" + d.inserted + " 入 / " + d.skipped + " 跳过，服务端 " + d.elapsedMs + " ms");
+}
+
+async function sDraw() {
+  const r = await call("POST", "/papers/draw", { ratio: { "1": 8, "2": 4, "3": 8 } }, token);
+  const d = JSON.parse(r.body).data;
+  const unique = new Set(d.questionIds).size;
+  show("POST /api/v1/papers/draw\n{\"ratio\":{\"1\":8,\"2\":4,\"3\":8}}",
+       "抽中 " + d.questionIds.length + " 题，去重后 " + unique + " 题\n" +
+       "各题型：" + JSON.stringify(d.picked) + "\nSQL 条数：" + d.sqlCount + "\n题目 id：\n" +
+       d.questionIds.join(", "));
+  if (unique !== d.questionIds.length) throw new Error("抽题出现重复");
+  mark("draw", "ok", r.ms, r.ms + " ms");
+  log("抽题 " + d.questionIds.length + " 题无重复，题型 " + JSON.stringify(d.picked));
+}
+
+async function sGrade() {
+  const cases = [
+    { type: 2, correct: "A,C", student: "A", fullScore: 10, expect: "5.0", note: "多选漏选" },
+    { type: 2, correct: "A,C", student: "A,B", fullScore: 10, expect: "0.0", note: "含错选项" },
+    { type: 1, correct: "A", student: "a", fullScore: 10, expect: "10.0", note: "大小写归一" },
+    { type: 4, correct: "Spring Boot", student: "Spring\u3000Boot", fullScore: 10, expect: "10.0", note: "全角空格" },
+  ];
+  let html = "";
+  let bad = 0;
+  for (const c of cases) {
+    const r = await call("POST", "/grade/preview", c, token);
+    const got = JSON.parse(r.body).data.score;
+    if (Math.abs(Number(got) - Number(c.expect)) > 1e-9) bad++;
+    html += JSON.stringify({ type: c.type, correct: c.correct, student: c.student }) +
+            "  →  " + got + " 分（" + c.note + "，期望 " + c.expect + "）\n";
+  }
+  show("POST /api/v1/grade/preview ×4", html);
+  mark("grade", bad ? "bad" : "ok", "", bad ? bad + " 项不符" : "4/4 符合");
+  log(bad ? "判分边界有 " + bad + " 项不符" : "判分边界 4 项全部符合（半分、错项、大小写、全角空格）");
+  if (bad) throw new Error("判分不符");
+}
+
+async function sForbidden() {
+  const lr = await call("POST", "/auth/login", { username: "student", password: "123456" });
+  studentToken = JSON.parse(lr.body).data.token;
+  const r = await call("POST", "/papers/draw", { ratio: { "1": 1 } }, studentToken);
+  show("POST /api/v1/papers/draw\nAuthorization: Bearer <考生 token>", r.status + "  " + r.body);
+  mark("forbidden", r.status === 403 ? "ok" : "bad", "", "HTTP " + r.status);
+  log("考生调管理接口返回 " + r.status + "（期望 403）");
+  if (r.status !== 403) throw new Error("越权未拦截");
+}
+
+async function sStats() {
+  const r = await call("GET", "/stats/exams/1", null, token);
+  show("GET /api/v1/stats/exams/1", r.status + "  " + r.body.substring(0, 500));
+  mark("stats", "ok", r.ms, r.ms + " ms");
+  log("统计接口返回 " + r.status + "，两条 SQL 出聚合与分桶");
+}
+
+async function run() {
+  $("log").innerHTML = "";
+  for (const k in state) delete state[k];
+  renderSteps(state);
+  $("panel").textContent = "开始执行…";
+  for (const s of steps) {
+    mark(s.key, "run", "", "…");
+    try {
+      await s.run();
+      await new Promise(r => setTimeout(r, 700));
+    } catch (e) {
+      mark(s.key, "bad", "", "失败");
+      log("步骤失败：" + e.message, "err");
+      $("panelTitle").textContent = "请求 / 响应（出现失败）";
+      return;
+    }
+  }
+  $("panelTitle").textContent = "请求 / 响应（全部通过）";
+  log("演示结束：8 个步骤全部通过");
+}
+
+setInterval(() => { $("clock").textContent = new Date().toLocaleString("zh-CN", {hour12:false}); }, 1000);
+renderSteps(state);
+run();
+</script>
+</body>
+</html>

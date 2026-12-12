@@ -49,6 +49,12 @@ public class QuestionController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "true") boolean withOptions,
             @RequestParam(defaultValue = "false") boolean slow) {
+        if (page < 1) {
+            throw new BizException("页码必须 ≥1");
+        }
+        if (size < 1 || size > 100) {
+            throw new BizException("每页条数必须在 1—100 之间");
+        }
         return Result.ok(service.page(page, size, categoryId, type, keyword, withOptions, slow));
     }
 

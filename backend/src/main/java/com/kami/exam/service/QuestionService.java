@@ -47,7 +47,7 @@ public class QuestionService {
     public record OptionView(String label, String content, boolean correct) {
     }
 
-    public record QuestionView(Long id, Long categoryId, Integer type, String stem, String answer,
+    public record QuestionView(String id, Long categoryId, Integer type, String stem, String answer,
                                BigDecimal score, Integer difficulty, List<OptionView> options) {
     }
 
@@ -85,7 +85,7 @@ public class QuestionService {
         }
 
         List<QuestionView> views = result.getRecords().stream()
-                .map(q -> new QuestionView(q.getId(), q.getCategoryId(), q.getType(), q.getStem(), q.getAnswer(),
+                .map(q -> new QuestionView(String.valueOf(q.getId()), q.getCategoryId(), q.getType(), q.getStem(), q.getAnswer(),
                         q.getScore(), q.getDifficulty(), grouped.getOrDefault(q.getId(), List.of())))
                 .toList();
         return new PageResult<>(result.getTotal(), page, size, views);
@@ -214,6 +214,9 @@ public class QuestionService {
                     }
                 }
             }
+        } catch (org.apache.poi.openxml4j.exceptions.NotOfficeXmlFileException
+                 | org.apache.poi.EmptyFileException e) {
+            throw new BizException("文件不是有效的 Excel（.xlsx/.xls）");
         } catch (Exception e) {
             throw new BizException("导入失败：" + e.getMessage());
         }
