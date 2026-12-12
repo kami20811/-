@@ -453,6 +453,7 @@ async function createExam(paperId){
   const r = await api("POST", "/exams", { paperId: Number(paperId), durationMin: dur });
   if (r.status !== 200) { toast(r.json?.msg || "建考试失败"); return; }
   toast("考试已创建：" + r.json.data.examId);
+  $("examId").value = r.json.data.examId;
   loadExamList();
 }
 
@@ -460,7 +461,8 @@ async function loadExamList(){
   const r = await api("GET", "/exams");
   if (r.status !== 200) return;
   const rows = r.json.data.map(e => `<tr>
-      <td>${esc(e.title)}</td><td>${e.durationMin} 分钟</td><td>${e.totalScore ?? ""}</td>
+      <td>${esc(e.title)}<span style="color:#9ca3af;font-size:12px"> #${e.id}</span></td>
+      <td>${e.durationMin} 分钟</td><td>${e.totalScore ?? ""}</td>
       <td><button class="btn ghost" onclick="gotoTake('${e.id}')">去作答</button></td>
     </tr>`).join("");
   $("examBody").innerHTML = rows || `<tr><td colspan="4" class="empty">还没有考试</td></tr>`;
